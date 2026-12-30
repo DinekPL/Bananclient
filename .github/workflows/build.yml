@@ -1,0 +1,29 @@
+name: Zbuduj BananClient
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: 7z x BananClient.zip
+      - run: Copy-Item BananClient\* . -Recurse -Force
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.12"
+      - run: gradle build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pyinstaller portablemc==5.0.6
+      - run: pyinstaller --onefile --name portablemc --collect-all portablemc launcher/pmc.py
+      - run: pyinstaller --onefile --noconsole --name BananClient --icon "${{ github.workspace }}/launcher/banan.ico" --add-binary "${{ github.workspace }}/dist/portablemc.exe;." --add-data "${{ github.workspace }}/build/libs/bananclient-1.21.4.jar;." launcher/bananlauncher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BananClient
+          path: dist/BananClient.exe
